@@ -1,2 +1,96 @@
 # student-outcomes-prediction
 448 project
+
+Project Proposal
+
+Executive Summary
+Our objective is to develop and evaluate an interpretable machine learning model that predicts whether a college graduate will remain in their field, leave it by choice, or be pushed out based on their academic and background characteristics. Many college graduates end up working outside of the field they studied, but this does not always mean that their degree led to a poor career outcome. Some graduates leave their field by choice because of factors such as pay, working conditions, or changing interests, while others leave because they could not find a job in their field. Our project will use data from the National Survey of College Graduates (NSCG) [1] to distinguish between these different outcomes and build a machine learning model that predicts which outcome is most likely based on a graduate's academic and background information. The goal is to provide students and academic or career advisors with more useful information than a single out-of-field employment rate by showing whether graduates with similar backgrounds tend to remain in their field, leave by choice, or have difficulty finding work in their field. 
+
+Motivation and Background
+Choosing a college major can be difficult because students do not always know what their career outcomes will look like after graduation. One common way to evaluate a major is by looking at how many graduates work outside of their field. However, this does not explain why they leave. Some may leave for better opportunities, higher pay, or changing interests, while others may leave because they cannot find jobs in their field. These situations have different implications for students, so a high out-of-field employment rate does not necessarily mean graduates are struggling to find work in that field. Existing sources such as the National Science Foundation and New York Federal Reserve [2] provide statistics on field-of-study mismatch and employment outcomes by major. Previous research has also examined why graduates work outside their field and found differences between voluntary and involuntary mismatch [3]. However, these sources generally describe patterns across groups rather than predicting which type of outcome an individual graduate is likely to experience based on their academic and background information. Career tools also tend to focus on matching students with careers based on interests, skills, or preferences rather than looking at actual outcomes.
+
+Our project addresses this gap by using the National Survey of College Graduates [1] to build a three-class prediction model: remaining in the field, leaving the field by choice, or being pushed out because a job in the field was not available. This provides more detail than a single out-of-field employment rate by distinguishing between graduates who leave their field by choice and those who leave because they cannot find a job in their field. The intended users are college students and academic or career advisors who could use these predictions as an additional source of information when considering academic and career paths. 
+
+System and Implementation
+Overview: Our system will take a college graduate’s academic and background information as the general inputs and will output a prediction of which of the three career outcomes is most likely: (1) remaining in their field, (2) leaving their field by choice, or (3) being pushed out because a job in their field was not available. The system displays the predicted probability of each outcome and the characteristics that influenced the prediction the most. We will use the 2023 National Survey of College Graduates (NSCG) public use file, published by the National Center for Science and Engineering Statistics [2]. The NSCG is a nationally representative survey that surveys 94,606 US residents with a bachelor’s degree or higher. We chose this because it is a large national survey that asks both whether a job is related to a graduate’s degree as well as why they work outside of their designated field. This lets us separate voluntary and involuntary outcomes from the graduates’ answers. *Data columns in this report will be in parenthesis.
+
+Population: We will use data from respondents who are employed (LFSTAT = 1), answered the job-relatedness questions (OCEDRLP = 1, 2, or 3), have a bachelor’s degree as their highest degree (DGRDG = 1), and earned that degree between 2003 and 2021 (BAYR), leaving us with 23,896 graduates. 
+
+Outcome labels: We will create three classes out of two survey questions:
+In field: the respondent reports that their job is closely/somewhat related to what their degree is (OCEDRLP = 1 or 2). That is about 79.6% of our sample of respondents.
+Opted out: the job is not related (OCEDRLP = 3), and the most important reason (NRREA) is pay, promotion, working conditions, job location, a change in career interests, family, or another reason. This is about 17.3% of our sample of respondents.
+Pushed out: the job is not related, and the most important reason is that a job in their field was not available (NRREA = 6). This is about 3.1% of our sample of respondents.
+
+Input Features: We will only use information a student would know before entering the job market. This includes: bachelor’s major (NBAMENG), second major (NBANENG), years since earning degree (2023 - BAYR), age (AGE), whether the college was public or private (BAPBP21C), whether the degree was earned in the US or abroad (BARGN), whether the respondent attended community college (COMCOLI), the amount borrowed for undergraduate education (UGLOANR), each parent’s education level (EDMOM, EDDAD), citizenship status (CTZN). We will not use job characteristics, as that describes the outcome itself, rather than predicting just from student background.
+
+Preprocessing: Most features are categories, so we must one-hot encode them by converting each category into its own yes/no columns. N/A or info not available will be kept as their own category rather than deleted. When reporting rates, we will apply survey weights (WTSURVY) so that our results represent all US graduates rather than just those who were surveyed.
+
+Models: We will compare three approaches, implemented in scikit-learn [4]. (1) Baseline: This predicts each graduate’s outcome using the historical outcome shares for each major. Both trained models must outperform this. (2) Multinomial logistic regression: This allows us to predict more than two outcomes. Its coefficients will show how each characteristic raises or lowers the probability of each outcome, which will allow us to see why a prediction was made. (3) Random forest: This model combines many decision trees and can capture interactions between characteristics, such as a major that performs differently at public vs. private colleges [5]. We will use its feature importance scores to identify which characteristics matter the most.
+
+Evaluation: We will split the data into a training set (80%) and a test set (20%). The split will be stratified so that each outcome appears in the same proportion in both sets. Hyperparameters will be tuned with 5-fold cross-validation on the training set, and the test set will be used only once for final evaluation. Because only 3% of graduates were pushed out, accuracy alone would be misleading due to class imbalance. A model that always predicts “in field” would be about 80% accurate while never identifying a pushed-out graduate [6]. We will resultantly also report:
+macro-F1, the average F1 score across the three classes, so that each outcome counts equally
+recall for each class, with particular attention to the pushed-out class
+a confusion matrix showing which outcomes the models confuse with one another
+
+Handling Class Imbalance: A model trained on this data without adjustment will predict “in field” for every graduate [5]. We will compare three strategies and keep the one with the highest cross-validated macro-F1. (1) Class weights: errors on rarer classes are penalized more heavily during training in proportion to how uncommon a class is. (2) Oversampling: We will create additional synthetic examples of the opted-out and pushed-out classes using SMOTENC, a version of SMOTE designed for categorical features [7]. (3) Balanced Random Forest: Each tree in the forest is trained on a sample containing equal numbers of each class. 
+
+We will also test a two-stage version of each model. First, the model will predict whether a graduate works in or out of their field. The second stage predicts whether they opted out or were pushed out. This divides our very imbalanced problem into two slightly less imbalanced problems.
+
+Website: We will build the final tool in Streamlit [8]. A user will select a major, school type, and background characteristics from dropdown menus. The page will display: (1) the predicted probability of each of the three outcomes, (2) the characteristics that most influenced the prediction, (3) the most common reasons that graduates with the same major gave for leaving their field. If a selected profile is rare in the data, the page will warn the user that the prediction is less reliable.
+
+Real World Testing: We will recruit 8-12 UofM students to test the website. Each will enter at least two profiles and review the predictions and explanations. They will then complete the System Usability Scale (SUS). This questionnaire produces a usability score from 0 to 100 [9] and asks two open-ended questions on what was helpful and what was confusing. The study can show whether the tool is easy to use and whether its explanations are understandable, but not if the tool helps long-term, as that would require a long-term study beyond the scope of this course. 
+
+Alternative Implementation and Issue Mitigation
+We discussed two alternative models to logistic regression and random forest: neural network and gradient boosting models. If either or both of our original models don’t work, we may consider switching to one of these. The issue with neural networks is that they are not interpretable, meaning that we do not know how each input affects the prediction. This is why we prefer to use a multiple logistic regression model over a neural network. Although neural networks are less interpretable, they are great at finding relationships between complex data and making predictions. 
+
+Gradient boosting, our other alternative model, is similar to the random forest model as both use a tree structure to make decisions. However, we found that random forest is easier to implement and to tune the hyperparameters of the model. Since the accuracy of gradient boosting greatly depends on the hyperparameters chosen, such as the learning rate, tree depth, and number of trees, it is easy to overfit or underfit. 
+
+One idea for a final product would be an app that uses our prediction model, but we believe that a website is a far better option. A user interested in our product, such as a college counselor, typically does not use apps but rather websites to conduct their work. We discussed making the website ourselves from scratch, but we each lack experience with that, and we concluded that this approach might be difficult and would take up more time than the actual objective of the project, which is to create a prediction model using machine learning. AI suggested that we use Streamlit [8], which is a tool that builds a website for the user using Python, without the user needing to manually code in HTML, CSS, and JavaScript. We believe that this is the best final product because it is a website that can be used frequently by users, while being easy to implement. 
+
+Ethical Considerations
+The NSCG covers only U.S. residents with degrees earned before 2022, so the model may not perform well for the newest graduates, students who leave the country, or newly created majors. The biggest ethical risk of our system is that users will treat the prediction like blanket advice. The model will describe outcomes for past graduates with similar backgrounds but will not show how making different decisions will change a student’s outcome. It also may perform unequally across groups, as being pushed out of a field can partially come from hiring discrimination, and a model can repeat those inequalities if those factors are considered [10]. Different mistakes have very different costs. Overestimating a pushed-out probability may discourage students from fields they would succeed in, while underestimating it could create false confidence. This prediction also doesn’t take into account various other factors that are now required to get jobs, including internships, grades, extracurricular activities, etc. This leaves out a huge piece of the puzzle of career guarantees and outcomes and could lead a student down a path that they may not be ready to take. Finally, students with less access to academic advising may rely on the tool more heavily than others, so it is designed to support conversations with advisors, not replace them. 
+
+Plan and Schedule 
+Our tasks for this project are in fixed order and dependent on one another. The data must be cleaned and labeled before the model can be trained. Then the baseline must be made to judge model improvement. We will then build the simpler logistic regression model, before moving on to the more complex random forest model. The final model must be selected before we make the website and conduct the user study. 
+
+Phase 1 (Pre October 27): 
+October 8-14: Exploratory data analysis, data preprocessing - apply the population filters, create the outcome labels, encode features
+October 15-21: Build the baseline - train and tune the multinomial logistic regression model
+October 22-27: Evaluate on the test set - begin testing class-imbalance strategies
+Milestone check-in targets: We want to demonstrate (1) a cleaned data set and (2a) a multinomial regression model that achieves (2b) a higher macro-F1 score than the major-based baseline on the test set. 
+
+Phase 2 (October 27 - Early December)
+October 28-November 10: Train and tune random forest - compare class weights, oversampling, the two-stage design, select final model
+November 11-24: Build the Streamlit website and run the user study with 8-12 students
+November 25-early December: Analyze study results, finalize evaluation, prepare presentation
+
+Risk and Contingencies: The most likely things to go wrong during our project are during the model implementation and website building section. One scenario that may happen is that our multinomial logistic regression model underperforms. Since it is a simpler model, it may underfit the data and not capture the true underlying patterns, potentially forcing us to switch models. Since we are starting the project early and we are building the multinomial logistic regression model first, this gives us time to act. We may also find that it is too difficult to implement an interactive website to use, and it may take more time than we have. Our solution to this issue is to implement an interactive product in VS Code without an interface. This is not the ideal solution, but it will still give us a way to present our project. 
+
+Final Presentation
+We plan on having a working interactive website for our final presentation that demonstrates our three-class prediction model. We will briefly introduce the problem and the three possible outcomes. We plan on demonstrating the website using a sample graduate record as input and showing how the model produces a prediction across the three outcome categories. We will show the predicted probabilities for each category and explain how the input features contribute to the final prediction. We will also walk through the main parts of the code, including how the input data is processed and passed through the model, and present the model's evaluation results and key findings. We do not currently anticipate any special presentation needs beyond a laptop and projector.
+
+Tools and Materials
+We will use the software VS Code to implement the data processing and the working machine learning model. For initial exploratory data analysis, we will use Matplotlib to visualize our data. We will code the project in Python and use libraries such as pandas and NumPy for data manipulation. For the prediction models, we will use the scikit-learn library. We will use imbalanced-learn for dealing with data imbalance issues. Our team will use GitHub to collaborate on the project. For our final website, we will create a Streamlit page.
+
+The Team
+Our groupmates are Renee Chen, Lyra Sharma, and Ana Yordanova and we will divide the project evenly. For data preprocessing, Lyra will handle the missing values, Ana will encode categorical variables and Renee will identify the most helpful features. For modeling, all three will work on both models, rotating who trains, tunes and evaluates each one so that everyone gains experience with both. For the website, Renee will build the input page, Ana will build the results display and Lyra will connect the model to the website. 
+In-text Citations and References 
+[1] National Center for Science and Engineering Statistics. 2025. National Survey of College Graduates: 2023 Public Use File. National Science Foundation, Alexandria, VA. Retrieved October 7, 2026 from https://ncses.nsf.gov/surveys/national-survey-college-graduates/2023 
+
+[2] Federal Reserve Bank of New York. 2026. The Labor Market for Recent College Graduates. Retrieved October 7, 2026 from https://www.newyorkfed.org/research/college-labor-market 
+
+[3] John Robst. 2007. Education and Job Match: The Relatedness of College Major and Work. Economics of Education Review 26, 4 (2007), 397–407. https://doi.org/10.1016/j.econedurev.2006.08.003 
+
+[4] Fabian Pedregosa, Gaël Varoquaux, Alexandre Gramfort, Vincent Michel, Bertrand Thirion, Olivier Grisel, Mathieu Blondel, Peter Prettenhofer, Ron Weiss, Vincent Dubourg, Jake Vanderplas, Alexandre Passos, David Cournapeau, Matthieu Brucher, Matthieu Perrot, and Édouard Duchesnay. 2011. Scikit-learn: Machine Learning in Python. Journal of Machine Learning Research 12 (2011), 2825–2830.
+
+[5] Leo Breiman. 2001. Random Forests. Machine Learning 45, 1 (2001), 5–32. https://doi.org/10.1023/A:1010933404324 
+
+[6] Haibo He and Edwardo A. Garcia. 2009. Learning from Imbalanced Data. IEEE Transactions on Knowledge and Data Engineering 21, 9 (2009), 1263–1284. https://doi.org/10.1109/TKDE.2008.239 
+
+[7] Nitesh V. Chawla, Kevin W. Bowyer, Lawrence O. Hall, and W. Philip Kegelmeyer. 2002. SMOTE: Synthetic Minority Over-sampling Technique. Journal of Artificial Intelligence Research 16 (2002), 321–357. https://doi.org/10.1613/jair.953 
+
+[8] Streamlit. 2026. Streamlit: A Faster Way to Build and Share Data Apps. Retrieved October 7, 2026 from https://streamlit.io/ 
+
+[9] John Brooke. 1996. SUS: A "Quick and Dirty" Usability Scale. In Usability Evaluation in Industry, Patrick W. Jordan, Bruce Thomas, Bernard A. Weerdmeester, and Ian L. McClelland (Eds.). Taylor & Francis, London, 189–194.
+
+[10] Solon Barocas and Andrew D. Selbst. 2016. Big Data’s Disparate Impact. California Law Review 104, 3 (2016), 671–732. 
