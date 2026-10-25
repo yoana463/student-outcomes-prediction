@@ -38,9 +38,11 @@ cols = ['BAYR', 'AGE']
 imputed = imp.fit_transform(df[cols])
 # Replace BAYR column with cleaned data
 df['BAYR'] = imputed[:,0]
-
 # Earned that degree between 2003 and 2021
 df = df[(df['BAYR'] >= 2003) & (df['BAYR'] <= 2021)] 
+
+# Change BAYR to years since earning degree
+df['BAYR'] = 2023 - df['BAYR']
 
 columns = [
     "NBAMENG",   # Bachelor's major
