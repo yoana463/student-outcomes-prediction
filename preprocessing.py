@@ -7,8 +7,8 @@ from sklearn.impute import IterativeImputer
 
 # Load Data
 df = pd.read_csv('epcg23.csv')
-# Keep employed only
 # https://www.geeksforgeeks.org/pandas/ways-to-filter-pandas-dataframe-by-column-values/
+# Keep employed only
 df = df[df['LFSTAT'] == 1]
 # Answered job-related questions
 df = df[(df['OCEDRLP'] == '1')  | (df['OCEDRLP'] == '2') | (df['OCEDRLP'] == '3')]
@@ -18,7 +18,7 @@ df = df[df['DGRDG'] == 1]
 # Outcomes function
 def group_outcome(row):
     if row['OCEDRLP'] in ["1","2"]:
-        return "In Fied"
+        return "In Field"
     elif row['OCEDRLP'] == "3" and row['NRREA'] == "6":
         return "Pushed Out"
     elif row['OCEDRLP'] == "3" and row['NRREA'] != "6":
