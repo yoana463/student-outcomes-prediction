@@ -29,6 +29,7 @@ df['outcome'] = df.apply(group_outcome, axis = 1)
 
 # Impute BAYR values
 # MICE Imputer
+# https://scikit-learn.org/stable/modules/generated/sklearn.impute.IterativeImputer.html#sklearn.impute.IterativeImputer
 imp = IterativeImputer(random_state=0)
 # replace invalid columns with nan value
 df['BAYR'] = df['BAYR'].replace(9999, np.nan)
