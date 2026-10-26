@@ -42,7 +42,7 @@ df['BAYR'] = imputed[:,0]
 df = df[(df['BAYR'] >= 2003) & (df['BAYR'] <= 2021)] 
 
 # Change BAYR to years since earning degree
-df['BAYR'] = 2023 - df['BAYR']
+df["years_since_graduation"] = 2023 - df['BAYR']
 
 columns = [
     "NBAMENG",   # Bachelor's major
@@ -56,6 +56,7 @@ columns = [
     "EDMOM",     # Mother's education
     "EDDAD",     # Father's education
     "CTZN",      # Citizenship status
+    "years_since_graduation",
     "outcome",   # Target Variable
 ]
 
