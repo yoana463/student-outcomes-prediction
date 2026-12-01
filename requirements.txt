@@ -6,3 +6,4 @@ ucimlrepo
 jupyter
 matplotlib
 seaborn
+streamlit
