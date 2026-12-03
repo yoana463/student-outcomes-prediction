@@ -1,9 +1,11 @@
 pandas
 numpy
-scikit-learn
+scipy
+scikit-learn==1.9.1
+joblib
 nltk
 ucimlrepo
 jupyter
 matplotlib
 seaborn
-streamlit
+streamlit==1.68.0
