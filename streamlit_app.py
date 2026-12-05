@@ -98,17 +98,17 @@ CITIZENSHIP = {
 }
 
 FEATURE_LABELS = {
-    "NBAMENG": "Primary major",
-    "NBANENG": "Secondary major",
-    "BAPBP21C": "College type",
-    "BARGN": "Location of bachelor's institution",
+    "NBAMENG": "Primary field of bachelor's degree",
+    "NBANENG": "Secondary field of bachelor's degree",
+    "BAPBP21C": "Type of bachelor's institution (public or private)",
+    "BARGN": "Region of bachelor's institution",
     "COMCOLI": "Community college attendance",
-    "UGLOANR": "Undergraduate borrowing",
-    "EDMOM": "Mother's education",
-    "EDDAD": "Father's education",
+    "UGLOANR": "Amount borrowed for undergraduate education",
+    "EDMOM": "Mother's highest education",
+    "EDDAD": "Father's highest education",
     "CTZN": "Citizenship status",
-    "AGE": "Age",
-    "BAYR": "Bachelor's graduation year",
+    "AGE": "Age in 2023",
+    "BAYR": "Year bachelor's degree was earned",
 }
 
 @st.cache_resource
