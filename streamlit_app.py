@@ -97,54 +97,11 @@ CITIZENSHIP = {
     4: "Non-U.S. citizen — temporary resident",
 }
 
-FEATURE_LABELS = {
-    "NBAMENG": "Primary major",
-    "NBANENG": "Secondary major",
-    "BAPBP21C": "College type",
-    "BARGN": "Location of bachelor's institution",
-    "COMCOLI": "Community college attendance",
-    "UGLOANR": "Undergraduate borrowing",
-    "EDMOM": "Mother's education",
-    "EDDAD": "Father's education",
-    "CTZN": "Citizenship status",
-    "AGE": "Age",
-    "BAYR": "Bachelor's graduation year",
-}
-
-
 @st.cache_resource
 def load_model():
     # This loads the fitted preprocessing AND classifier. No training runs here.
     return joblib.load(Path(__file__).parent / "logistic_model.joblib")
 
-
-def explain_prediction(model, input_df, predicted_outcome):
-    """Use the same grouped coefficient contributions as the team's notebook."""
-    preprocessor = model.named_steps["preprocessing"]
-    logistic_model = model.named_steps["model"]
-    transformed = preprocessor.transform(input_df)
-    if hasattr(transformed, "toarray"):
-        transformed = transformed.toarray()
-
-    class_index = list(logistic_model.classes_).index(predicted_outcome)
-    contributions = transformed.ravel() * logistic_model.coef_[class_index]
-    names = preprocessor.get_feature_names_out()
-
-    def original_feature(name):
-        name = name.split("__", 1)[-1]
-        for feature in input_df.columns:
-            if name == feature or name.startswith(feature + "_"):
-                return feature
-        return name
-
-    grouped = pd.Series(
-        contributions, index=[original_feature(name) for name in names]
-    ).groupby(level=0).sum()
-    top3 = grouped.loc[grouped.abs().sort_values(ascending=False).head(3).index]
-    return pd.DataFrame({
-        "Characteristic": [FEATURE_LABELS[name] for name in top3.index],
-        "Contribution to model score": top3.to_numpy(),
-    })
 
 
 st.set_page_config(
@@ -257,6 +214,10 @@ if submitted:
 
     predicted_outcome = model.predict(input_df)[0]
     probability_values = model.predict_proba(input_df)[0]
+    st.session_state["prediction_result"] = (predicted_outcome, probability_values, input_df.copy())
+
+if "prediction_result" in st.session_state:
+    predicted_outcome, probability_values, input_df = st.session_state["prediction_result"]
     probabilities = pd.DataFrame({
         "Outcome": model.classes_, "Probability": probability_values
     })
@@ -280,19 +241,3 @@ if submitted:
         "These percentages are model outputs, not calibrated personal odds."
     )
 
-    st.subheader("Factors influencing this prediction")
-    explanation = explain_prediction(model, input_df, predicted_outcome)
-    st.dataframe(
-        explanation.round(4), hide_index=True, width="stretch"
-    )
-    st.caption(
-        f"The three largest contributions in magnitude to the model's score "
-        f"for '{predicted_outcome}'. Positive values raise that class's score; "
-        "negative values lower it. These are score contributions, not percentage "
-        "point changes or evidence of cause and effect."
-    )
-
-    with st.expander("Model details"):
-        st.write("Saved logistic regression with fitted one-hot encoding and scaling.")
-        st.write("C = 0.04; L1 penalty; class weights = 1 : 3 : 12.")
-        st.write("Reported training CV Macro-F1: 0.4325; major baseline: 0.2955.")
