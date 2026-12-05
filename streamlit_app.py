@@ -218,9 +218,6 @@ if submitted:
 
 if "prediction_result" in st.session_state:
     predicted_outcome, probability_values, input_df = st.session_state["prediction_result"]
-    probabilities = pd.DataFrame({
-        "Outcome": model.classes_, "Probability": probability_values
-    })
     # Look up by class name so the class order cannot swap the displayed values.
     by_outcome = dict(zip(model.classes_, probability_values))
     in_field = by_outcome["In Field"]
@@ -230,7 +227,6 @@ if "prediction_result" in st.session_state:
     st.divider()
     st.subheader("Prediction")
     st.success(f"Most likely outcome: **{predicted_outcome}**")
-    st.bar_chart(probabilities.set_index("Outcome"), y="Probability")
     st.subheader("Model-estimated probabilities")
     col1, col2, col3 = st.columns(3)
     col1.metric("In Field", f"{in_field:.1%}")
