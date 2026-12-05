@@ -97,6 +97,20 @@ CITIZENSHIP = {
     4: "Non-U.S. citizen — temporary resident",
 }
 
+FEATURE_LABELS = {
+    "NBAMENG": "Primary major",
+    "NBANENG": "Secondary major",
+    "BAPBP21C": "College type",
+    "BARGN": "Location of bachelor's institution",
+    "COMCOLI": "Community college attendance",
+    "UGLOANR": "Undergraduate borrowing",
+    "EDMOM": "Mother's education",
+    "EDDAD": "Father's education",
+    "CTZN": "Citizenship status",
+    "AGE": "Age",
+    "BAYR": "Bachelor's graduation year",
+}
+
 @st.cache_resource
 def load_model():
     # This loads the fitted preprocessing AND classifier. No training runs here.
@@ -137,6 +151,32 @@ preprocessor = model.named_steps["preprocessing"]
 categorical_features = list(preprocessor.transformers_[0][2])
 encoder = preprocessor.named_transformers_["categorical"].named_steps["encoder"]
 known_categories = dict(zip(categorical_features, encoder.categories_))
+
+
+def top_characteristics(model, input_df, predicted_outcome):
+    """Return the three input characteristics with the largest model effects."""
+    preprocessor = model.named_steps["preprocessing"]
+    logistic_model = model.named_steps["model"]
+    transformed = preprocessor.transform(input_df)
+    if hasattr(transformed, "toarray"):
+        transformed = transformed.toarray()
+
+    class_index = list(logistic_model.classes_).index(predicted_outcome)
+    effects = transformed.ravel() * logistic_model.coef_[class_index]
+    names = preprocessor.get_feature_names_out()
+
+    def original_feature(name):
+        name = name.split("__", 1)[-1]
+        for feature in input_df.columns:
+            if name == feature or name.startswith(feature + "_"):
+                return feature
+        return name
+
+    grouped = pd.Series(
+        effects, index=[original_feature(name) for name in names]
+    ).groupby(level=0).sum()
+    top3 = grouped.loc[grouped.abs().sort_values(ascending=False).head(3).index]
+    return [FEATURE_LABELS[name] for name in top3.index]
 
 
 def category_input(label, feature, choices, help=None):
@@ -214,10 +254,13 @@ if submitted:
 
     predicted_outcome = model.predict(input_df)[0]
     probability_values = model.predict_proba(input_df)[0]
-    st.session_state["prediction_result"] = (predicted_outcome, probability_values, input_df.copy())
+    characteristics = top_characteristics(model, input_df, predicted_outcome)
+    st.session_state["prediction_result"] = (
+        predicted_outcome, probability_values, characteristics
+    )
 
 if "prediction_result" in st.session_state:
-    predicted_outcome, probability_values, input_df = st.session_state["prediction_result"]
+    predicted_outcome, probability_values, characteristics = st.session_state["prediction_result"]
     # Look up by class name so the class order cannot swap the displayed values.
     by_outcome = dict(zip(model.classes_, probability_values))
     in_field = by_outcome["In Field"]
@@ -236,4 +279,7 @@ if "prediction_result" in st.session_state:
         "The model gives extra weight to rarer outcomes during training. "
         "These percentages are model outputs, not calibrated personal odds."
     )
+    st.subheader("Top characteristics influencing this prediction")
+    for characteristic in characteristics:
+        st.write(f"• {characteristic}")
 
